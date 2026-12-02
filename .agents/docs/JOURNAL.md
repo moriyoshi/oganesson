@@ -966,3 +966,47 @@ Goja's indirect dependencies `regexp2`, `go-sourcemap`, and `pprof`. Only
 `spikes/esbuild-define-race` is still tracked under `spikes/`. `go mod tidy`
 also wanted to drop `goja_nodejs` and `goleak`. Both are outside this change
 and were kept.
+
+## 2026-12-02 Browser checks on the Ekuma-only build
+
+The browser checks TESTING.md asks for were run on `feat/ekuma-only` (commit
+`90a60ca`), against packaged binaries of next-hello, next-pages and
+vite-react on linux/arm64. The Playwright MCP tools were not loaded in the
+session, so headless Chrome was driven over CDP by a chromedp program
+(`.agents-workspace/tmp/spikes/browsercheck`, gitignored). A self-test
+confirmed that the console and exception listener catches a `console.error`
+and an uncaught throw, so the "no console errors" checks can fail.
+
+All checks passed:
+
+- next-hello: hydration of the layout's client counter, `usePathname`, CSS
+  (a `theme.css` variable through `@import`, a hashed `url()` asset, CSS
+  modules, Tailwind on `/about`, Sass and SCSS modules on `/gallery`),
+  styled-jsx color and a click toggling its class, a server action called
+  from the client (`shout`), a form action with `revalidatePath` (`like`,
+  twice), soft navigation through `<Link>` and back with the window and the
+  layout state kept, inline actions on `/inline` (the nested closure action,
+  then the module-level clear), `next/image` decoding, `next/font/local`
+  loading, and hydration of `/time` (ISR). No console errors on any page.
+- next-pages: hydration, CSS modules and globals, the `next/head` title, soft
+  navigation to a `getServerSideProps` page (with `router.query`), a
+  `getStaticProps` page and back, and a gSSP redirect. The only console entry
+  was the browser's automatic `/favicon.ico` request, which 404s because the
+  fixture has no favicon, as under `next start`.
+- vite-react: `data.json` import, `import.meta.env` with `define`, eager
+  `import.meta.glob`, React state, CSS, and a lazy `import()` with its CSS.
+
+Pitfalls:
+
+- After the module-level `clear` action on `/inline`, `#greeted` renders
+  empty, not "none". This is Next's own behavior, not an engine difference:
+  `ResponseCookies.delete` sets the value to "" and
+  `synchronizeMutableCookies` copies it into the request cookies for the
+  re-render, so the fixture's `?? "none"` keeps "". A reload shows "none".
+- `og build -o` failed at first while building the slim runtime: `pattern
+  all:vendor/http-parser-js/http-parser.js: no matching files found`. The
+  og binary carried the pseudo-version `v0.3.1-0.20261202021833-90a60ca79e0a`
+  (a `v0.3.0` tag exists), so the slim build resolved Oganesson through the
+  module proxy, and the Go module zip omits every `vendor` directory. This
+  predates the Ekuma switch and affects released versions too. The checks
+  used `OG_SOURCE=$PWD`. Recorded in TODO under "Install and packaging".
