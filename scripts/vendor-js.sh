@@ -17,63 +17,6 @@ fetch() { # name version file...
 
 fetch web-streams-polyfill 4.3.0 dist/ponyfill.mjs LICENSE
 
-# Intl polyfills from FormatJS (MIT), loaded lazily by js/src/intl.ts: Goja
-# has no Intl. Laid out as node_modules so their bare imports of each other
-# resolve when the prelude is bundled. Versions are the exact dependency
-# closure of @formatjs/intl-segmenter and @formatjs/intl-locale.
-formatjs() { # name version [extra files under the package]
-  name=$1 version=$2
-  shift 2
-  tmp=$(mktemp -d)
-  curl -fsSL "https://registry.npmjs.org/@formatjs/$name/-/$name-$version.tgz" | tar xz -C "$tmp"
-  dest="$vendor/node_modules/@formatjs/$name"
-  rm -rf "$dest"
-  mkdir -p "$dest"
-  for f in "$tmp"/package/*.js "$tmp/package/package.json" "$tmp/package/LICENSE.md"; do
-    case "$f" in *.iife.js) continue ;; esac
-    [ -f "$f" ] && cp "$f" "$dest/"
-  done
-  for f in "$@"; do
-    mkdir -p "$dest/$(dirname "$f")"
-    cp "$tmp/package/$f" "$dest/$f"
-  done
-  rm -rf "$tmp"
-}
-formatjs fast-memoize 3.1.7
-formatjs intl-getcanonicallocales 3.2.12
-formatjs intl-supportedvaluesof 2.3.11
-formatjs intl-locale 5.3.12
-formatjs intl-localematcher 0.9.0
-formatjs intl-segmenter 12.2.15
-# Intl.PluralRules / NumberFormat / DateTimeFormat (Goja has none): the
-# polyfills with English locale data and the IANA time zone data; other
-# locales' data is not vendored (a few hundred MB).
-formatjs bigdecimal 0.2.7
-formatjs intl-pluralrules 6.3.15 locale-data/en.js
-formatjs intl-numberformat 9.4.3 locale-data/en.js
-formatjs intl-datetimeformat 7.8.1 locale-data/en.js
-# Intl.ListFormat / RelativeTimeFormat / DisplayNames, English data.
-formatjs intl-listformat 8.3.15 locale-data/en.js locale-data/en-GB.js
-formatjs intl-relativetimeformat 12.3.15 locale-data/en.js
-formatjs intl-displaynames 7.3.15 locale-data/en.js
-
-# RegExp match indices (the d flag), which Goja lacks: regexp-match-indices
-# (Apache-2.0) and its parser regexp-tree (MIT), loaded lazily by
-# js/src/regexp.ts when a d-flag RegExp is first used. node_modules layout so
-# the bare require("regexp-tree") resolves when the prelude is bundled.
-npm_tree() { # name version
-  name=$1 version=$2
-  tmp=$(mktemp -d)
-  curl -fsSL "https://registry.npmjs.org/$name/-/$(basename "$name")-$version.tgz" | tar xz -C "$tmp"
-  dest="$vendor/node_modules/$name"
-  rm -rf "$dest"
-  mkdir -p "$dest"
-  (cd "$tmp/package" && find . -type f \( -name '*.js' -o -name 'package.json' -o -name 'LICENSE*' \) ! -path './node_modules/*' ! -name '*.map' | while read -r f; do mkdir -p "$dest/$(dirname "$f")"; cp "$f" "$dest/$f"; done)
-  rm -rf "$tmp"
-}
-npm_tree regexp-match-indices 1.0.2
-npm_tree regexp-tree 0.1.27
-
 # Rolldown's parseAst for Vite builds (internal/frameworks/vite): acorn (MIT),
 # the ESTree parser Rollup itself used, stands in for Rolldown's native
 # (Oxc) parser.

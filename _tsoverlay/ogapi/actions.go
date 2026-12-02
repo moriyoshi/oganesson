@@ -271,68 +271,6 @@ func isDeleteOperand(e *ast.Node) bool {
 	return p != nil && p.Kind == ast.KindDeleteExpression
 }
 
-// ArrowArgumentsHolders lists, for each non-arrow function whose
-// `arguments` is read only through nested arrow functions, the offset in
-// its body after the directive prologue. Goja's compiler then fails to
-// keep the function's arguments object (an index-out-of-range panic, or
-// a wrong value), which a reference in the function itself avoids.
-func ArrowArgumentsHolders(fileName, text string) []int {
-	sf := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: "/og-module.js"}, text, scriptKindOf(fileName))
-	type fn struct {
-		node          *ast.Node
-		direct, arrow bool
-	}
-	var stack []*fn
-	var out []int
-	var walk func(n *ast.Node) bool
-	walk = func(n *ast.Node) bool {
-		own := false
-		switch n.Kind {
-		case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindMethodDeclaration,
-			ast.KindGetAccessor, ast.KindSetAccessor, ast.KindConstructor:
-			if b := n.Body(); b != nil && b.Kind == ast.KindBlock {
-				stack = append(stack, &fn{node: n})
-				own = true
-			}
-		case ast.KindIdentifier:
-			if n.Text() == "arguments" && isReference(n) && len(stack) > 0 {
-				f := stack[len(stack)-1]
-				inArrow := false
-				for c := n.Parent; c != nil && c != f.node; c = c.Parent {
-					if c.Kind == ast.KindArrowFunction {
-						inArrow = true
-						break
-					}
-				}
-				if inArrow {
-					f.arrow = true
-				} else {
-					f.direct = true
-				}
-			}
-		}
-		n.ForEachChild(walk)
-		if own {
-			f := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			if f.arrow && !f.direct {
-				body := f.node.Body()
-				at := scanner.SkipTrivia(text, body.Pos()) + 1
-				for _, st := range body.Statements() {
-					if !ast.IsPrologueDirective(st) {
-						break
-					}
-					at = st.End()
-				}
-				out = append(out, at)
-			}
-		}
-		return false
-	}
-	sf.AsNode().ForEachChild(walk)
-	return out
-}
-
 // CacheFileFunctions lists the functions a module-level "use cache"
 // directive caches: the module's exported async functions (declarations,
 // variables initialized with an async function or arrow, exported directly,

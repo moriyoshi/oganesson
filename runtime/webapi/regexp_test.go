@@ -6,7 +6,6 @@ import (
 
 	"github.com/evanw/esbuild/pkg/api"
 	"github.com/moriyoshi/oganesson/internal/gojatarget"
-	"github.com/moriyoshi/oganesson/internal/jsvm"
 	"github.com/moriyoshi/oganesson/runtime/webapi"
 )
 
@@ -21,35 +20,25 @@ func TestRegExpPropertyEscapes(t *testing.T) {
 		{"binary", `return ["\\p{Emoji_Presentation}", "\\p{Alphabetic}", "\\p{White_Space}", "\\p{ASCII}", "\\p{Any}"].map((p, i) => new RegExp("^" + p + "$", "u").test(["😀", "é", "　", "~", String.fromCodePoint(0x10FFFF)][i])).join()`, "true,true,true,true,true"},
 		{"unassigned", `return [new RegExp("\\p{Cn}", "u").test("͸"), new RegExp("\\p{C}", "u").test("͸"), new RegExp("\\p{Assigned}", "u").test("͸")].join()`, "true,true,false"},
 		{"astral", `return new RegExp("^\\p{Lu}$", "u").test("𝐀")`, "true"},
-		{"invalid", `try { new RegExp("\\p{Nope}", "u"); return "no error"; } catch (e) { return e.name + ": " + e.message; }`, `SyntaxError: Invalid regular expression: /\p{Nope}/u: Invalid property name`},
+		{"invalid", `try { new RegExp("\\p{Nope}", "u"); return "no error"; } catch (e) { return e.name + ": " + e.message; }`, "SyntaxError: invalid regular expression: invalid property name"},
 		{"not a binary property in ECMAScript", `try { new RegExp("\\p{Other_Alphabetic}", "u"); return "no error"; } catch (e) { return e.name; }`, "SyntaxError"},
 		{"without u", `return new RegExp("\\p{L}").test("p{L}")`, "true"},
 		{"source", `const re = new RegExp("\\p{L}", "u"); return [re.source, String(re), re.flags].join(" ")`, `\p{L} /\p{L}/u u`},
 		{"identity", `const re = new RegExp("\\p{L}", "u"); return [re instanceof RegExp, /a/ instanceof RegExp, re.constructor === RegExp, RegExp(re) === re, RegExp.name, RegExp.length, Object.prototype.toString.call(re)].join()`, "true,true,true,true,RegExp,2,[object RegExp]"},
 		{"subclass", `class R extends RegExp {}; const r = new R("\\p{N}", "u"); return [r instanceof R, r.test("5"), r.test("x")].join()`, "true,true,false"},
 		{"species", `return "a1b2c".split(new RegExp("\\p{N}", "u")).join()`, "a,b,c"},
-		// Sobek's own tables (Unicode 17, as Node 24): characters and scripts
-		// new in Unicode 16, unassigned code points and lone surrogates (og's
+		// Unicode 17 tables, as Node 24: characters and scripts new in
+		// Unicode 16, unassigned code points and lone surrogates (og's
 		// earlier rewriter got the last two wrong).
 		{"unicode versions", `return [new RegExp("^\\p{Script=Unknown}$", "u").test("\u0378"), new RegExp("^\\p{gc=Cs}$", "u").test("\uD800"), new RegExp("^\\p{Script=Garay}$", "u").test("\u{10D40}"), new RegExp("^\\p{Lu}$", "u").test("\u1C89"), new RegExp("^\\p{Emoji}$", "u").test("\u{1FAE9}")].join()`, "true,true,true,true,true"},
-		{"other syntax errors in V8's form", `try { new RegExp("a{2,1}"); return "no error"; } catch (e) { return e.message; }`, "Invalid regular expression: /a{2,1}/: numbers out of order in {} quantifier"},
+		{"other syntax errors", `try { new RegExp("a{2,1}"); return "no error"; } catch (e) { return e.message; }`, "invalid regular expression: numbers out of order in {} quantifier"},
 		// The v flag (unicodeSets) without its set notation: run as u.
 		{"v flag", `const re = new RegExp("[A-Z]", "gv"); return ["aBcD".replace(re, (c) => c.toLowerCase()), re.flags, re.unicodeSets, re.unicode, new RegExp("^\\p{Lu}$", "v").test("É"), /x/u.unicodeSets].join()`, "abcd,gv,true,false,true,false"},
 		{"v flag escapes", `return new RegExp("^[\\(\\)]+$", "v").test("()")`, "true"},
 		{"v flag set notation", `try { new RegExp("[\\p{L}--[a-z]]", "v"); return "no error"; } catch (e) { return e.name; }`, "no error"},
 		{"u and v", `try { new RegExp("a", "uv"); return "no error"; } catch (e) { return e.name; }`, "SyntaxError"},
 	} {
-		want := c.want
-		if jsvm.UsesEkuma {
-			// Native diagnostics preserve the error kind and reason.
-			switch c.name {
-			case "invalid":
-				want = "SyntaxError: invalid regular expression: invalid property name"
-			case "other syntax errors in V8's form":
-				want = "invalid regular expression: numbers out of order in {} quantifier"
-			}
-		}
-		check(t, c.name, eval(t, webapi.Options{}, c.js), want)
+		check(t, c.name, eval(t, webapi.Options{}, c.js), c.want)
 	}
 }
 

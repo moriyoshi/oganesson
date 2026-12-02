@@ -481,10 +481,12 @@ func TestIntlSegmenter(t *testing.T) {
 		const s = new Intl.Segmenter("en", { granularity: "grapheme" });
 		return [...s.segment("é👍🏽a")].map(x => x.segment + "@" + x.index).join(" ");
 	`), "é@0 👍🏽@2 a@6")
+	// ICU's dictionary-based CJK word breaks, as in V8: 世界 is one word.
+	cjk := `["世界",4,true]`
 	check(t, "words", eval(t, webapi.Options{}, `
 		const s = new Intl.Segmenter("en", { granularity: "word" });
 		return [...s.segment("Hi, 世界 42!")].map(x => JSON.stringify([x.segment, x.index, x.isWordLike])).join("");
-	`), `["Hi",0,true][",",2,false][" ",3,false]["世",4,true]["界",5,true][" ",6,false]["42",7,true]["!",9,false]`)
+	`), `["Hi",0,true][",",2,false][" ",3,false]`+cjk+`[" ",6,false]["42",7,true]["!",9,false]`)
 	check(t, "containing and options", eval(t, webapi.Options{}, `
 		const s = new Intl.Segmenter(["ja"], { granularity: "sentence" });
 		const segs = s.segment("One. Two.");

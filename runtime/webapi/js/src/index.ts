@@ -19,15 +19,12 @@ import { installCrypto } from "./crypto";
 import { installStructuredClone } from "./structured-clone";
 import { installMessaging } from "./messaging";
 import { installGlobals } from "./globals";
-import { installIntl } from "./intl";
-import { installRegExp } from "./regexp";
 import { defineGlobal } from "./util";
 import { exports } from "./server";
 import { inspect, format } from "./inspect";
 
 export default function install(host: Host) {
   setHost(host);
-  if (!__ogNativeBuiltins) installRegExp();
   installPolyfills();
   installConsole();
   installTimers();
@@ -47,7 +44,6 @@ export default function install(host: Host) {
   installStructuredClone();
   installMessaging();
   installGlobals();
-  if (!__ogNativeBuiltins) installIntl();
   defineGlobal("AsyncLocalStorage", host.AsyncLocalStorage);
   // Internals shared with the Node shim modules (runtime/nodeshim).
   Object.defineProperty(globalThis, Symbol.for("og.internals"), {

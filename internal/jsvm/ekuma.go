@@ -1,5 +1,3 @@
-//go:build ekuma
-
 package jsvm
 
 import (
@@ -12,8 +10,6 @@ import (
 	"github.com/hajimehoshi/ekuma"
 	_ "github.com/hajimehoshi/ekuma/intl"
 )
-
-const UsesEkuma = true
 
 type Program = ekuma.UnboundScript
 type CompilerSyntaxError = ekuma.SyntaxError
@@ -114,12 +110,12 @@ func New() *Runtime {
 		panic(err)
 	}
 	for i := range vm.helpers {
-		vm.helpers[i], err = v.Index(i)
+		vm.helpers[i], err = v.Index(context.Background(), i)
 		if err != nil {
 			panic(err)
 		}
 	}
-	ctor, err := vm.vm.Global().Get("FinalizationRegistry")
+	ctor, err := vm.vm.Global().Get(context.Background(), "FinalizationRegistry")
 	if err != nil {
 		panic(err)
 	}

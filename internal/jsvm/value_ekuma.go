@@ -1,8 +1,7 @@
-//go:build ekuma
-
 package jsvm
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"math/big"
@@ -176,13 +175,13 @@ func (o *Object) Delete(name string) error {
 
 func (o *Object) Keys() []string {
 	a := o.vm.call(keys, o.raw)
-	n, err := a.Get("length")
+	n, err := a.Get(o.vm.context(), "length")
 	if err != nil {
 		panic(o.vm.wrapError(err))
 	}
 	out := make([]string, n.Int())
 	for i := range out {
-		v, err := a.Index(i)
+		v, err := a.Index(o.vm.context(), i)
 		if err != nil {
 			panic(o.vm.wrapError(err))
 		}
@@ -237,7 +236,7 @@ func (a ArrayBuffer) Detach() bool {
 }
 
 func copyBytes(v ekuma.Value) []byte {
-	n, err := v.Get("byteLength")
+	n, err := v.Get(context.Background(), "byteLength")
 	if err != nil {
 		panic(err)
 	}

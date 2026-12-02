@@ -6,14 +6,12 @@ require (
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/andybalholm/brotli v1.2.6
 	github.com/dolthub/go-mysql-server v0.20.0
-	github.com/dop251/goja v0.0.0-20260930195847-0f92c903ca4a
 	github.com/dop251/goja_nodejs v0.0.0-20260918173711-b481721df8a2
 	github.com/evanw/esbuild v0.28.2
 	github.com/gen2brain/webp v0.6.4
 	github.com/go-sql-driver/mysql v1.10.1
 	github.com/goccy/go-yaml v1.19.2
-	github.com/grafana/sobek v0.0.0-20261005111419-f56574604191
-	github.com/hajimehoshi/ekuma v0.0.0-20261119152957-12ccee101031
+	github.com/hajimehoshi/ekuma v0.3.0
 	github.com/jackc/pgx/v5 v5.11.0
 	github.com/microsoft/TypeScript/tsc v0.0.0
 	github.com/moriyoshi/pglite-go v0.2.3
@@ -36,7 +34,6 @@ require (
 	github.com/bits-and-blooms/bitset v1.20.0 // indirect
 	github.com/bytecodealliance/wasmtime-go/v34 v34.0.0 // indirect
 	github.com/cespare/xxhash/v2 v2.2.0 // indirect
-	github.com/dlclark/regexp2/v2 v2.8.1 // indirect
 	github.com/dolthub/flatbuffers/v23 v23.3.3-dh.2 // indirect
 	github.com/dolthub/go-icu-regex v0.0.0-20250327004329-6799764f2dad // indirect
 	github.com/dolthub/jsonpath v0.0.2-0.20240227200619-19675ab05c71 // indirect
@@ -44,9 +41,7 @@ require (
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-kit/kit v0.10.0 // indirect
-	github.com/go-sourcemap/sourcemap v2.1.4+incompatible // indirect
 	github.com/golang/protobuf v1.5.2 // indirect
-	github.com/google/pprof v0.0.0-20260802141513-ef3492d7dac3 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hashicorp/golang-lru v0.5.4 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect

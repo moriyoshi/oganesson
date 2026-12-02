@@ -18,7 +18,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/moriyoshi/oganesson/internal/gojatarget"
 	"github.com/moriyoshi/oganesson/internal/jshost"
 	"github.com/moriyoshi/oganesson/internal/licenses"
 	"github.com/moriyoshi/oganesson/runtime/app"
@@ -29,8 +28,6 @@ import (
 // Options configure a build.
 type Options struct {
 	Log func(format string, args ...any)
-	// ServerBackend selects the profile for server output. It defaults to the build host's backend.
-	ServerBackend gojatarget.Backend
 
 	licenses *licenses.Collector // npm packages the shipped bundles read
 }

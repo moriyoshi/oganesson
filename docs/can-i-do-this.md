@@ -148,7 +148,7 @@ detection, but less commonly used methods can still be stubs. See
 
 ### Does module-global state persist between requests?
 
-No. Every request receives a fresh Sobek VM and event loop. This prevents
+No. Every request receives a fresh Ekuma VM and event loop. This prevents
 module globals, timers, and unfinished promises from leaking into later
 requests. Shared state belongs in a Go-backed process service or an external
 system. Oganesson's ISR, Cache Components, optimized-image, database, and
@@ -278,7 +278,7 @@ The most important current boundaries are:
   not durable or shared across replicas;
 - native build-plugin internals can differ, and arbitrary untested webpack,
   Vite, Rollup, or Rolldown plugins are not guaranteed; and
-- Sobek is not V8, so exact stack traces, generated function names, and rare
+- Ekuma is not V8, so exact stack traces, generated function names, and rare
   reflection edge cases can differ from Node.js.
 
 For a decision checklist and the detailed boundaries, read

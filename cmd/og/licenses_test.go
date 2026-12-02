@@ -31,10 +31,10 @@ func TestNoticesCoverLinkedModules(t *testing.T) {
 	for _, want := range []string{
 		"\nOganesson (github.com/moriyoshi/oganesson)\n\n--- LICENSE\n\nMIT License\n",
 		"\nGo (the Go standard library and runtime)\n",
-		"NOTICES AND INFORMATION",                                 // TypeScript's NOTICE.txt (Apache-2.0 section 4(d))
-		"\nunenv (vendored JavaScript)\n",                         // a vendored JS tree
-		" (vendored Go: require/)\n",                              // goja_nodejs, vendored Go (not a module)
-		"\nUnicode emoji data (runtime/webapi/emoji_tables.go)\n", // generated from Unicode data
+		"NOTICES AND INFORMATION",                // TypeScript's NOTICE.txt (Apache-2.0 section 4(d))
+		"\nunenv (vendored JavaScript)\n",        // a vendored JS tree
+		" (vendored Go: require/)\n",             // goja_nodejs, vendored Go (not a module)
+		"Chinese/Japanese word break dictionary", // data embedded in Ekuma (internal/unicode/wordbreak/NOTICE-cj)
 	} {
 		if !strings.Contains(notices.Text, want) {
 			t.Errorf("notices lack %q", want)

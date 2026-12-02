@@ -819,3 +819,150 @@ cache key, so CI will reinstall its fixture dependencies.
 
 A clean registry install then pulled the Oxide WASI binary, and the
 `TestOxideIgnoreRules` and `TestNextFontGoogle` host tests passed.
+
+## Ekuma v0.3.0 evaluation · 2026-12-02
+
+Moved the Ekuma pin from `12ccee101031` to the `v0.3.0` release
+(`4a09a31725ac`). The v0.2.0 breaking change adds a `context.Context` to
+`Value.Get`, `Set`, `Delete`, `Index`, `SetIndex`, and `InstanceOf`. The
+adapter called them at five sites in `internal/jsvm/ekuma.go` and
+`internal/jsvm/value_ekuma.go`. VM construction and `copyBytes` pass
+`context.Background()`, and `Object.Keys` passes the runtime's current context.
+The synthetic-module rename does not affect us.
+
+v0.3.0 moved its data notices (CLDR, ICU word-break dictionaries, calendar
+tables) into per-package `NOTICE*` files. The old `cldr/LICENSE` path is gone,
+so `go generate ./runtime/notices` failed. `scripts/collect-notices.sh` now
+collects every `LICENSE*` and `NOTICE*` under Ekuma's `internal/`.
+
+`TestIntlSegmenter` now has engine-specific expectations. Ekuma v0.3.0's
+word segmenter uses ICU's CJ dictionary, as V8 does, so `世界` is one word.
+Sobek's FormatJS fallback still splits the ideographs. The old expectation
+fails on Ekuma, and the new one passes on both engines.
+
+Gate on linux/arm64 (20 cores), with next-hello, next-pages, vite-react, and
+WPT installed: build and vet passed for `nodynamic` and `nodynamic,ekuma`.
+Each engine passed 24 packages: 591 tests passed, 58 skipped, and 0 failed.
+The skip sets are identical, with 53 skips for uninstalled framework fixtures
+(`fixture not installed`) and one for Prisma's `schema-engine-wasm`. WPT showed
+no unexpected failures. Ekuma also passed 10 subtests that are listed as known
+failures: Float16Array (Blob, compression), length-tracking TypedArray and
+DataView, and RegExp `source` slash escaping in structured clone. The
+expectations file is shared with Sobek, which still fails them, so it was left
+unchanged. Both engines also report 221 shared "now passing" subtests (IDNA
+`ToASCII`, FormData filenames). They come from this WPT checkout, not the bump.
+Playwright browser verification was not rerun.
+
+Benchmarks used `next-hello` and an overlay benchmark in package `next`. The
+overlay is at `.agents-workspace/tmp/spikes/ekuma-v030-bench`, and raw output
+is under `.agents-workspace/tmp/ekuma-v030`. The old pin ran from a temporary
+worktree of `02fbad5`. Each value is the median of three runs:
+
+| Workload | Sobek | Ekuma `12ccee101031` | Ekuma v0.3.0 |
+|---|---:|---:|---:|
+| VM + Web API install | 1.62 ms | 2.45 ms | 2.22 ms |
+| `app.Handler` (compile the server bundle) | 597 ms | 81 ms | 90 ms |
+| Dynamic `/` SSR, sequential | 52.8 ms | 99.1 ms | 71.9 ms |
+| Dynamic `/` SSR, four workers (per request) | 16.8 ms | 32.1 ms | 26.8 ms |
+| Allocations per SSR request | 643k / 50 MB | 355k / 54 MB | 351k / 53 MB |
+
+v0.3.0 cuts Ekuma's SSR time by 27%, but Sobek is still 1.36x faster
+sequentially and 1.6x faster with four workers. Upstream #12 (lazy
+intrinsics) barely changes VM setup here because the prelude touches most
+built-ins. A CPU profile of the sequential SSR benchmark puts about 65% of
+request time in `BindScript`. `engine.linkFunc` (`internal/engine/link.go`)
+links every nested function proto in the 8.2 MB bundle eagerly and interns
+each constant string and property key into the new VM, although one request
+runs a small part of the bundle. Executing JavaScript costs about 30 ms per
+request. Lazy linking of nested protos, or VM-independent interned
+constants, would put Ekuma ahead of Sobek on SSR.
+
+Upstream issues still open at v0.3.0:
+
+- #13: no persistent continuation-data setter. `enterWith` and `disable`
+  still throw. No installed fixture calls `enterWith`, including Next, Vite,
+  and React. The maintainer wants a failing application or reproducer.
+  OpenTelemetry's `attach`, nestjs-cls guards, and dd-trace are the known
+  callers.
+- #7: recursion through built-in callbacks still stops at 399 levels
+  (`maxDepth = 400` in `internal/engine/limits_notjs.go`). A probe on v0.3.0
+  measured 9,996 levels for plain calls, 399 for `forEach` and `map`, and
+  4,998 for getters.
+- #5: there is still no host API for descriptors or own keys. The
+  captured-intrinsic workaround remains in place.
+
+## Switch to Ekuma and remove Sobek · 2026-12-02
+
+The user decided to move to Ekuma for fidelity. Ekuma passed all 25 unlowered
+language probes, where the Sobek pin passed 2. The project rule ranks
+fidelity above speed, so the slower SSR measured in the v0.3.0 evaluation is
+an accepted cost. Ekuma v0.3.0 is now the only engine. The `ekuma` build tag
+and `OG_ENGINE` are gone.
+
+Removed:
+
+- `internal/jsvm/sobek.go`, `runtime/engine/als_sobek.go`, and the Sobek
+  `AsyncContextTracker` path. The `stackOverflow` translation is gone because
+  Ekuma throws a catchable `RangeError`. `installContextThen` is gone because
+  Ekuma's thenable jobs keep continuation data.
+- `gojatarget.Backend` and the Sobek profile. Async generators, logical
+  assignment, RegExp `d` and `v`, and `using` are no longer lowered. The Sobek
+  rewrites are also gone: `QuoteKeywordClassFields`,
+  `HoistDefaultedArrayPatterns`, `HoldArrowArguments`, and
+  `ContextualThenables`. Their `_tsoverlay/ogapi` helpers went too
+  (`patterns.go`, `ArrowArgumentsHolders`, `ClassFieldNames`, and
+  `ThenMethods`). `Finish` keeps only `LoweredAsyncIteratorPrototype` in the
+  new `finish.go`. `ServerBackend` was dropped from the Next and Vite
+  options. `og build` no longer picks a server profile for ejected builds or
+  mixed runtimes.
+- The Sobek prelude and the Web API fallbacks: FormatJS `Intl`
+  (`intl.ts`, `collator.ts`, `collator.go`), the RegExp `d`/`v` fallback
+  (`regexp.ts`, `unicodesets.ts`, `emoji.go`, `emoji_tables.go`, and
+  `internal/genemoji`), and the callable-Proxy `instanceof` workaround. The
+  vendored `@formatjs/*`, `regexp-match-indices`, and `regexp-tree` packages
+  and their `vendor-js.sh` sections are gone. `prelude-ekuma.js` became
+  `prelude.js`, and `genprelude` writes one file. The new prelude differs
+  from the tested Ekuma prelude only by deleted dead code.
+- `grafana/sobek` from `go.mod`. The `go mod tidy` drift (`goja_nodejs` and
+  `goleak`) was restored and left out of this change.
+
+`app.FormatVersion` is now 7. Server bundles contain syntax Sobek cannot parse.
+Previously `runtimeUsesEkuma` kept those bundles off a Sobek runtime. A
+runtime from before this change now refuses format-7 apps by version.
+Stamped runtimes were already limited to the same source revision.
+
+`TestNoticesCoverLinkedModules` now checks one of Ekuma's embedded-data notices
+in place of the emoji tables. `TestPreludeHasNoEngineFallbacks` checks that the
+fallbacks stay out of the prelude. `TestLoweredAsyncIteratorPrototype` now
+lowers async generators itself. Under the Ekuma profile it passed without
+exercising the fixup. The Segmenter, RegExp diagnostics, and thenable tests
+expect Ekuma's native results. Two tests were neutralized with Go overlays. A
+`collect-notices.sh` that skipped Ekuma's `internal/` notices failed with
+`notices lack "Chinese/Japanese word break dictionary"`. A no-op `Finish`
+failed the async-iterator test with `TypeError: cannot convert undefined or
+null to object`.
+
+The canonical docs now name Ekuma: ARCHITECTURE, AGENTS/CLAUDE, OVERVIEW,
+TESTING, QUALITY_GATE, README, NOTICE, and `docs/`. Ekuma's license is 0BSD.
+`docs/runtime.md` now describes native `Intl`. A probe formatted de-DE, ja-JP,
+ar, fr, es, ko, sv, and hi-IN correctly, and listed 449 time zones and
+`Temporal`. The same page documents the `enterWith` gap and the recursion
+limits. LTM documents are historical and were left unchanged.
+
+Gate on linux/arm64 with next-hello, next-pages, vite-react, and WPT
+installed: gofmt was clean, and build and vet passed. The tests passed 24
+packages with 589 passes, 0 failures, and 58 skips. The skips are the same set
+as before the switch, mostly uninstalled framework fixtures. Removing the
+Sobek-only tests lowered the pass count from 591. WPT showed no unexpected failures. `scripts/build-og.sh` built an og
+that links Ekuma v0.3.0 with `-tags=nodynamic`. `og build -o` packaged
+next-hello, including prerendering. The binary served `/`, `/blog/hello`,
+`/api/hello`, `/about`, `/time`, and a POST to `/` with status 200 and no
+logged errors. Playwright was not rerun.
+
+With the owner's approval, `spikes/m0/features` (the obsolete Goja syntax
+probe) was also deleted. The deletion removed its `.gitignore` exception, its
+mention in AGENTS.md, and `github.com/dop251/goja` from `go.mod`, along with
+Goja's indirect dependencies `regexp2`, `go-sourcemap`, and `pprof`. Only
+`spikes/esbuild-define-race` is still tracked under `spikes/`. `go mod tidy`
+also wanted to drop `goja_nodejs` and `goleak`. Both are outside this change
+and were kept.

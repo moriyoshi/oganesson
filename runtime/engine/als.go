@@ -106,35 +106,3 @@ func restArgs(fc jsvm.FunctionCall, from int) []jsvm.Value {
 	}
 	return fc.Arguments[from:]
 }
-
-// installContextThen defines globalThis.__ogContextThen(fn): fn wrapped to
-// run in the async context current now (gojatarget.ContextualThenables
-// calls it from then getters: the engine reads then while resolving, in
-// the context Node runs the thenable job in, and calls it later without
-// one).
-func installContextThen(vm *jsvm.Runtime, c *asyncContext) {
-	contextThen := func(fc jsvm.FunctionCall) jsvm.Value {
-		fnv := fc.Argument(0)
-		fn, ok := jsvm.AssertFunction(fnv)
-		if !ok {
-			return fnv
-		}
-		f := c.capture()
-		w := vm.ToValue(func(call jsvm.FunctionCall) jsvm.Value {
-			var out jsvm.Value
-			err := c.runIn(f, func() error {
-				v, err := fn(call.This, call.Arguments...)
-				out = v
-				return err
-			})
-			if err != nil {
-				panic(err)
-			}
-			return out
-		}).ToObject(vm)
-		_ = w.DefineDataProperty("name", vm.ToValue("then"), jsvm.FLAG_FALSE, jsvm.FLAG_TRUE, jsvm.FLAG_FALSE)
-		_ = w.DefineDataProperty("length", fnv.ToObject(vm).Get("length"), jsvm.FLAG_FALSE, jsvm.FLAG_TRUE, jsvm.FLAG_FALSE)
-		return w
-	}
-	_ = vm.GlobalObject().DefineDataProperty("__ogContextThen", vm.ToValue(contextThen), jsvm.FLAG_TRUE, jsvm.FLAG_FALSE, jsvm.FLAG_TRUE)
-}

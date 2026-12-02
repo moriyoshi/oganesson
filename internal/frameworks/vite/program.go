@@ -3,6 +3,7 @@ package vite
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/moriyoshi/oganesson/internal/gojatarget"
 	"github.com/moriyoshi/oganesson/internal/nativegen"
 	"io/fs"
 	"os"
@@ -239,7 +240,7 @@ globalThis.__ogHandler = (request) => serve(request, globalThis.__ogProgram);
 		}, natives.Plugin(), nativePlugin, nodeshim.Plugin(nodeshim.Options{ResolveDir: dir}), kv.Plugin()},
 		Define: map[string]string{"process.env.NODE_ENV": `"production"`},
 	}
-	config.ServerBackend.Apply(&opts)
+	gojatarget.Apply(&opts)
 	opts.Format = api.FormatESModule
 	opts.Platform = api.PlatformNeutral
 	opts.MainFields = []string{"module", "main"}
@@ -264,7 +265,7 @@ globalThis.__ogHandler = (request) => serve(request, globalThis.__ogProgram);
     if (og$m) return og$m;
     `+dynamicRequireThrow, 1)
 	code = "globalThis.__ogProgram = (async () => {\n" + code + "\n})();\n"
-	return config.ServerBackend.Finish(code), nil
+	return gojatarget.Finish(code), nil
 }
 
 // dynamicRequireThrow ends esbuild's __require helper: a require (or a
