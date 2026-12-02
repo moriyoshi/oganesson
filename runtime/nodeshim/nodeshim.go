@@ -23,7 +23,7 @@ var overrideFiles embed.FS
 // unenv 2.x runtime and its pathe dependency, readable-stream and
 // string_decoder, and Node's own lib files; see scripts/vendor-js.sh.
 //
-//go:embed all:vendor/unenv/dist/runtime all:vendor/pathe/dist all:vendor/readable-stream/lib all:vendor/string_decoder/lib all:vendor/node/lib all:vendor/minimatch/index.js all:vendor/http-parser-js/http-parser.js
+//go:embed all:third_party/unenv/dist/runtime all:third_party/pathe/dist all:third_party/readable-stream/lib all:third_party/string_decoder/lib all:third_party/node/lib all:third_party/minimatch/index.js all:third_party/http-parser-js/http-parser.js
 var vendorFiles embed.FS
 
 // vendored are built-ins provided by a vendored package instead of unenv:
@@ -101,11 +101,11 @@ var overrides = map[string]string{
 // module unenv provides.
 var Builtins = func() map[string]bool {
 	m := map[string]bool{}
-	_ = fs.WalkDir(vendorFiles, "vendor/unenv/dist/runtime/node", func(p string, d fs.DirEntry, err error) error {
+	_ = fs.WalkDir(vendorFiles, "third_party/unenv/dist/runtime/node", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".mjs") || strings.Contains(p, "/internal/") {
 			return nil
 		}
-		name := strings.TrimSuffix(strings.TrimPrefix(p, "vendor/unenv/dist/runtime/node/"), ".mjs")
+		name := strings.TrimSuffix(strings.TrimPrefix(p, "third_party/unenv/dist/runtime/node/"), ".mjs")
 		m[name] = true
 		return nil
 	})
@@ -179,7 +179,7 @@ func Plugin(opts Options) api.Plugin {
 					// One path per file: CommonJS requires omit the extension.
 					p := path.Join(path.Dir(a.Importer), a.Path)
 					for _, c := range []string{p, p + ".js", p + "/index.js"} {
-						if st, err := fs.Stat(vendorFiles, "vendor"+c); err == nil && !st.IsDir() {
+						if st, err := fs.Stat(vendorFiles, "third_party"+c); err == nil && !st.IsDir() {
 							p = c
 							break
 						}
@@ -224,7 +224,7 @@ func Plugin(opts Options) api.Plugin {
 					s := fmt.Sprintf("module.exports = require(\"path\").%s;", side)
 					return api.OnLoadResult{Contents: &s, Loader: api.LoaderJS, ResolveDir: "/"}, nil
 				}
-				src, err := vendorFiles.ReadFile("vendor" + a.Path)
+				src, err := vendorFiles.ReadFile("third_party" + a.Path)
 				if err != nil {
 					return api.OnLoadResult{}, fmt.Errorf("nodeshim: %s is not vendored", a.Path)
 				}

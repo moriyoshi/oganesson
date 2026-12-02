@@ -28,7 +28,7 @@ const (
 //go:embed js/napi-rs-wasi.js
 var napiRSWasiSource string
 
-//go:embed js/vendor/napi-wasm/index.mjs
+//go:embed js/third_party/napi-wasm/index.mjs
 var napiWasmSource string
 
 var embeddedModules = map[string]string{

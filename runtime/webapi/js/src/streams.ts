@@ -1,4 +1,4 @@
-import * as ponyfill from "../vendor/web-streams-polyfill/ponyfill.mjs";
+import * as ponyfill from "../third_party/web-streams-polyfill/ponyfill.mjs";
 import { defineGlobal } from "./util";
 
 export function installStreams() {

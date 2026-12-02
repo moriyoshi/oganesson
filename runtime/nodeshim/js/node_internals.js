@@ -1,4 +1,4 @@
-// What vendored Node lib/ files (vendor/node/lib) take from Node's
+// What vendored Node lib/ files (third_party/node/lib) take from Node's
 // internals: primordials and the internal/* modules they require. Each
 // such require resolves to this one module (nodeshim.go).
 

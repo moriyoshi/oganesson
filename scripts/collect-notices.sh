@@ -105,7 +105,7 @@ section "github.com/dop251/goja_nodejs $(cat third_party/goja_nodejs/VERSION) (v
 
 # Vendored JS: one entry per package directory holding a package.json or a
 # VERSION file (written by scripts/vendor-js.sh).
-for tree in runtime/webapi/js/vendor runtime/nodeshim/vendor internal/jshost/js/vendor internal/frameworks/vite/js/vendor; do
+for tree in runtime/webapi/js/third_party runtime/nodeshim/third_party internal/jshost/js/third_party internal/frameworks/vite/js/third_party; do
   find "$tree" \( -name package.json -o -name VERSION \) -not -path '*/node_modules/*/node_modules/*' |
     xargs -n1 dirname | sort -u |
     while read -r dir; do

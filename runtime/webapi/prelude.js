@@ -1186,7 +1186,7 @@ ${end}${close}`;
     defineGlobal("DecompressionStream", DecompressionStream);
   }
 
-  // js/vendor/web-streams-polyfill/ponyfill.mjs
+  // js/third_party/web-streams-polyfill/ponyfill.mjs
   var ponyfill_exports = {};
   __export(ponyfill_exports, {
     ByteLengthQueuingStrategy: () => ByteLengthQueuingStrategy,

@@ -1010,3 +1010,49 @@ Pitfalls:
   module proxy, and the Go module zip omits every `vendor` directory. This
   predates the Ekuma switch and affects released versions too. The checks
   used `OG_SOURCE=$PWD`. Recorded in TODO under "Install and packaging".
+
+## 2026-12-02 Keep embedded files in the module zip
+
+Builds that resolve Oganesson by version compile the module zip the Go proxy
+serves, not a checkout. These are the slim runtime of `og build -o`, native
+modules, and ejected modules. `golang.org/x/mod/zip` leaves out every file
+below a directory named `vendor`, and og kept its vendored JavaScript in four
+such directories. So the zip of any version, `v0.3.0` included, failed to
+compile with `pattern all:vendor/http-parser-js/http-parser.js: no matching
+files found` (`runtime/nodeshim/nodeshim.go`). The Vite package's `//go:embed
+js` still compiled, but would have lost acorn and the `@jridgewell` source-map
+libraries at run time.
+
+Fix: the four trees are renamed from `vendor` to `third_party`, the name the
+repository already uses for vendored Go:
+
+- `runtime/nodeshim/third_party` (unenv, pathe, readable-stream,
+  string_decoder, Node's lib files, minimatch, http-parser-js),
+- `runtime/webapi/js/third_party` (web-streams-polyfill),
+- `internal/jshost/js/third_party` (napi-wasm),
+- `internal/frameworks/vite/js/third_party` (acorn, `@jridgewell/*`).
+
+The embed patterns and embedded-FS paths changed in `nodeshim.go`,
+`jshost/native.go` and `vite/host.go`, along with the `streams.ts` import,
+`scripts/vendor-js.sh`, `scripts/collect-notices.sh`, `TestNoticesCoverVendoredJS`,
+AGENTS.md, TESTING.md and the `tackle-todos` skill. The regenerated
+`prelude.js` changed only in a source-path comment, and the notices did not
+change, because their section names do not include the tree. The stale
+`.gitignore` exception for `runtime/webapi/js/vendor/node_modules/` (FormatJS,
+removed with Sobek) is gone.
+
+Test: `TestModuleZipKeepsEmbeddedFiles` (`cmd/og/modzip_test.go`) applies
+`modzip.CheckFiles` to the git-tracked files and checks that every file a
+package of the module embeds, as `go list` resolves the patterns (tests
+included), is kept. It also reports embedded files that git does not track.
+On the tree before the rename, it failed with 221 of 271 embedded files
+reported as `file is in vendor directory`.
+
+End to end: a local file `GOPROXY` served the fixed tree, zipped with
+`modzip.Create`, as `v0.3.99`. An og built with `OG_VERSION=v0.3.99`
+packaged next-hello without `OG_SOURCE`, using an isolated module cache. The
+slim runtime linked `github.com/moriyoshi/oganesson v0.3.99` and served `/`,
+`/blog/hello`, `/api/hello`, `/about` and `/time` with status 200.
+
+Pitfall: only the zip rules hide this. A checkout, `OG_SOURCE`, and every
+in-repo test build from the directory, where the `vendor` files exist.

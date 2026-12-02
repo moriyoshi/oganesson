@@ -33,7 +33,7 @@ Every test runs with `go test` and needs neither Node.js nor a browser. Tests th
 | `testdata/plugins/postcss/node_modules` | `internal/jshost` `TestEsbuildPluginPostcss` | `go run ./cmd/og install testdata/plugins/postcss` (network) |
 | `testdata/plugins/tailwind3/node_modules` | `internal/jshost` `TestPostCSSTailwind3` | `go run ./cmd/og install testdata/plugins/tailwind3` (network) |
 | Every fixture at once | all of the above | `scripts/install-fixtures.sh` (or pass directories / patterns, e.g. `'testdata/apps/vite-*'`); CI uses it per shard |
-| Vendored JS (`runtime/webapi/js/vendor`, `runtime/nodeshim/vendor`) | everything embedding them | already in tree; refresh with `scripts/vendor-js.sh` |
+| Vendored JS (`runtime/webapi/js/third_party`, `runtime/nodeshim/third_party`, `internal/jshost/js/third_party`, `internal/frameworks/vite/js/third_party`) | everything embedding them | already in tree; refresh with `scripts/vendor-js.sh` |
 
 ## Suites
 

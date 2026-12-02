@@ -6,7 +6,6 @@ node_modules/
 .playwright-mcp/
 # Local `og` build at the repo root (build outputs belong under .agents-workspace/tmp)
 /og
-!/runtime/webapi/js/vendor/node_modules/
 .DS_Store
 # SQLite files left behind by fixture test runs
 *.db

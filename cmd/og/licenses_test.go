@@ -52,10 +52,10 @@ func TestNoticesCoverVendoredJS(t *testing.T) {
 	root := repoRoot(t)
 	// The same four trees collect-notices.sh scans.
 	trees := []string{
-		"runtime/webapi/js/vendor",
-		"runtime/nodeshim/vendor",
-		"internal/jshost/js/vendor",
-		"internal/frameworks/vite/js/vendor",
+		"runtime/webapi/js/third_party",
+		"runtime/nodeshim/third_party",
+		"internal/jshost/js/third_party",
+		"internal/frameworks/vite/js/third_party",
 	}
 	// Packages that ship no license file get a bare header plus a declared
 	// license, not a "(vendored JavaScript)" section; they must be special-
