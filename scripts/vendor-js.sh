@@ -3,7 +3,7 @@
 # fetched straight from the npm registry (no npm/Node needed).
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
-vendor="$root/runtime/webapi/js/vendor"
+vendor="$root/runtime/webapi/js/third_party"
 
 fetch() { # name version file...
   name=$1 version=$2; shift 2
@@ -20,7 +20,7 @@ fetch web-streams-polyfill 4.3.0 dist/ponyfill.mjs LICENSE
 # Rolldown's parseAst for Vite builds (internal/frameworks/vite): acorn (MIT),
 # the ESTree parser Rollup itself used, stands in for Rolldown's native
 # (Oxc) parser.
-vendor="$root/internal/frameworks/vite/js/vendor"
+vendor="$root/internal/frameworks/vite/js/third_party"
 fetch acorn 8.19.0 dist/acorn.mjs LICENSE
 # Source map composition for plugin transform chains (the facade's
 # getCombinedSourcemap and the maps handed to esbuild): @jridgewell/remapping
@@ -35,13 +35,13 @@ fetch @jridgewell/resolve-uri 3.1.2 dist/resolve-uri.mjs LICENSE
 # napi-rs wasm32-wasi addons (e.g. Tailwind v4's oxide) with it instead of
 # emnapi, whose loader needs Node's WASI and worker threads. MIT (stated in
 # package.json; the package ships no LICENSE file).
-vendor="$root/internal/jshost/js/vendor"
+vendor="$root/internal/jshost/js/third_party"
 fetch napi-wasm 1.1.3 index.mjs package.json README.md
 
 # Node built-in polyfills for runtime/nodeshim: unenv (complete API surface
 # of every Node module; Oganesson overrides a few with Go-backed implementations)
 # and its one dependency, pathe. Only the runtime ESM files are kept.
-nodeshim="$root/runtime/nodeshim/vendor"
+nodeshim="$root/runtime/nodeshim/third_party"
 vendor_tree() { # dest name version subdir
   dest=$1 name=$2 version=$3 sub=$4
   tmp=$(mktemp -d)
@@ -53,7 +53,7 @@ vendor_tree() { # dest name version subdir
   echo "$version" > "$dest/$name/VERSION"
   rm -rf "$tmp"
 }
-rm -rf "$root/runtime/nodeshim/js/vendor"
+rm -rf "$root/runtime/nodeshim/js/third_party"
 vendor_tree "$nodeshim" unenv 2.0.0-rc.24 dist/runtime
 vendor_tree "$nodeshim" pathe 2.0.3 dist
 

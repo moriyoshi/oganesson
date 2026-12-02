@@ -214,19 +214,19 @@ func hostPlugins() []api.Plugin {
 				return api.OnLoadResult{Contents: &src, Loader: api.LoaderJS}, nil
 			})
 			b.OnResolve(api.OnResolveOptions{Filter: `^og:acorn$`}, func(a api.OnResolveArgs) (api.OnResolveResult, error) {
-				return api.OnResolveResult{Path: "vendor/acorn/acorn.mjs", Namespace: "og-vite-embedded"}, nil
+				return api.OnResolveResult{Path: "third_party/acorn/acorn.mjs", Namespace: "og-vite-embedded"}, nil
 			})
 			// @jridgewell/remapping (vendored), and its dependencies'
 			// imports of each other.
 			b.OnResolve(api.OnResolveOptions{Filter: `^og:sourcemap-codec$`}, func(a api.OnResolveArgs) (api.OnResolveResult, error) {
-				return api.OnResolveResult{Path: "vendor/@jridgewell/sourcemap-codec/sourcemap-codec.mjs", Namespace: "og-vite-embedded"}, nil
+				return api.OnResolveResult{Path: "third_party/@jridgewell/sourcemap-codec/sourcemap-codec.mjs", Namespace: "og-vite-embedded"}, nil
 			})
 			b.OnResolve(api.OnResolveOptions{Filter: `^og:remapping$`}, func(a api.OnResolveArgs) (api.OnResolveResult, error) {
-				return api.OnResolveResult{Path: "vendor/@jridgewell/remapping/remapping.mjs", Namespace: "og-vite-embedded"}, nil
+				return api.OnResolveResult{Path: "third_party/@jridgewell/remapping/remapping.mjs", Namespace: "og-vite-embedded"}, nil
 			})
 			b.OnResolve(api.OnResolveOptions{Filter: `^@jridgewell/[a-z-]+$`, Namespace: "og-vite-embedded"}, func(a api.OnResolveArgs) (api.OnResolveResult, error) {
 				name := strings.TrimPrefix(a.Path, "@jridgewell/")
-				return api.OnResolveResult{Path: "vendor/@jridgewell/" + name + "/" + name + ".mjs", Namespace: "og-vite-embedded"}, nil
+				return api.OnResolveResult{Path: "third_party/@jridgewell/" + name + "/" + name + ".mjs", Namespace: "og-vite-embedded"}, nil
 			})
 			b.OnLoad(api.OnLoadOptions{Filter: `.*`, Namespace: "og-vite-embedded"}, func(a api.OnLoadArgs) (api.OnLoadResult, error) {
 				src := jsFile(a.Path)

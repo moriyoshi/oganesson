@@ -21,7 +21,7 @@ Read `.agents/docs/TODO.md` and extract every unchecked `- [ ]` item. Record its
 
 ## Step 1: Scan Source Code for TODO/FIXME Comments
 
-Use Grep to search the repo for `// TODO` and `// FIXME` patterns in `*.go` files and in og-authored JS/TS (`runtime/**/js/src`, `runtime/**/js/*.js`, `internal/**/js/*.js`). Exclude vendored trees (`third_party/`, `**/vendor/`) and `spikes/`.
+Use Grep to search the repo for `// TODO` and `// FIXME` patterns in `*.go` files and in og-authored JS/TS (`runtime/**/js/src`, `runtime/**/js/*.js`, `internal/**/js/*.js`). Exclude vendored trees (`third_party/`, `**/third_party/`) and `spikes/`.
 
 Group and deduplicate the results:
 - Identical or near-identical comments repeated across many files should be collapsed into a single work item with a note about which files/packages are affected.

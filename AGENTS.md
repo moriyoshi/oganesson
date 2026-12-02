@@ -42,7 +42,7 @@
 * ❌ Do not build binaries into the version-controlled tree (e.g. `go build -o og ./cmd/og` at the repo root). Always output to `./.agents-workspace/tmp` (e.g. `go build -o ./.agents-workspace/tmp/og ./cmd/og`). The same applies to packaged app binaries (`og build -o ./.agents-workspace/tmp/app ...`).
 * ❌ Do not create feasibility experiments or spikes inside the version-controlled tree. Write them under `./.agents-workspace/tmp/spikes` instead (gitignored). The one spike still tracked under `spikes/` is retained only because shipped code references it for provenance and regeneration: `spikes/esbuild-define-race` (`internal/frameworks/vite/esbuild.go`).
 * ❌ Never delete user files without permission. Only safe to delete: files YOU created in THIS session that are in `./.agents-workspace/tmp/`. Always ask first if unsure. Assume all pre-existing files belong to the user.
-* Vendored third-party trees (`third_party/`, `runtime/webapi/js/vendor/`, `runtime/nodeshim/vendor/`) are produced by the scripts under `scripts/`. Do not hand-edit them; change the script or patch at load time instead (see `runtime/nodeshim/nodeshim.go`).
+* Vendored third-party trees (`third_party/`, `runtime/webapi/js/third_party/`, `runtime/nodeshim/third_party/`, `internal/jshost/js/third_party/`, `internal/frameworks/vite/js/third_party/`) are produced by the scripts under `scripts/`. Do not hand-edit them; change the script or patch at load time instead (see `runtime/nodeshim/nodeshim.go`).
 
 ## Building
 

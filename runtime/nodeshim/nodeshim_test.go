@@ -699,7 +699,7 @@ globalThis.result = http.serve(new Request("http://localhost/"), Promise.resolve
 }
 
 // path.matchesGlob is Node's: internal/fs/glob's matchGlobPattern over
-// Node's bundled minimatch (vendor/minimatch), with Node's options (no
+// Node's bundled minimatch (third_party/minimatch), with Node's options (no
 // negation or comments, win32 separators either way). The expectations are
 // Node 24's output, but for the last case: Node ignores case on macOS and
 // Windows, and og reports Linux, where "A.JS" does not match "*.js".
