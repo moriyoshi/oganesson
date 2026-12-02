@@ -63,9 +63,6 @@ func New(opts Options) *Engine {
 	}
 	e.installTimers()
 	_ = e.Host.Set("AsyncLocalStorage", installAsyncLocalStorage(vm, actx))
-	if !jsvm.UsesEkuma {
-		installContextThen(vm, actx)
-	}
 	return e
 }
 
@@ -78,9 +75,6 @@ func (e *Engine) Run(ctx context.Context, fn func(vm *jsvm.Runtime) error) error
 		return err
 	}
 	if fnErr != nil {
-		if overflow := stackOverflow(fnErr); overflow != nil {
-			return overflow
-		}
 		return fnErr
 	}
 	return e.Loop.run(ctx)

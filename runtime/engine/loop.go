@@ -355,10 +355,6 @@ func (l *Loop) call(job func() error) (err error) {
 					err = ErrInterrupted
 					return
 				}
-				if overflow := stackOverflow(v); overflow != nil {
-					err = l.uncaught(overflow)
-					return
-				}
 			}
 			// Surface host panics as errors for this engine.
 			err = &PanicError{Value: r, Stack: debug.Stack()}
@@ -375,9 +371,6 @@ func (l *Loop) call(job func() error) (err error) {
 			} else if handled {
 				return l.reportIfTracking()
 			}
-		}
-		if overflow := stackOverflow(err); overflow != nil {
-			err = overflow
 		}
 		return l.uncaught(err)
 	}

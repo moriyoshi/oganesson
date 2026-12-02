@@ -28,10 +28,10 @@
   - The checkout directory may still be named `gots`.
 
 * Oganesson compiles a Next.js (later Vite) project into one self-contained Go executable. Read `./ARCHITECTURE.md` before changing subsystem boundaries.
-* **Pure Go, no Node.** Neither `og build` nor the produced binary may require Node.js, npm, or any native addon. JavaScript that must run at build time runs in Sobek (`internal/jshost`); at runtime it runs in Sobek (`runtime/`).
-* **Per-request isolated VMs.** Every request gets a fresh Sobek VM. Do not introduce state shared between request VMs except through deliberate Go-backed services (`runtime/kv`, `runtime/isr`).
+* **Pure Go, no Node.** Neither `og build` nor the produced binary may require Node.js, npm, or any native addon. JavaScript that must run at build time runs in Ekuma (`internal/jshost`); at runtime it runs in Ekuma (`runtime/`).
+* **Per-request isolated VMs.** Every request gets a fresh Ekuma VM. Do not introduce state shared between request VMs except through deliberate Go-backed services (`runtime/kv`, `runtime/isr`).
 * **Speed is not a criterion.** Prefer correctness and fidelity to `next start` over throughput.
-* **Reuse prior work.** Before hand-writing a shim, loader, or polyfill, look for an existing library or upstream implementation and adopt it (as with goja_nodejs's `require` (vendored for Sobek), unenv, web-streams-polyfill, and Next's own templates and `loadConfig`). Vendor through `scripts/vendor-js.sh`, pinned to an exact version.
+* **Reuse prior work.** Before hand-writing a shim, loader, or polyfill, look for an existing library or upstream implementation and adopt it (as with goja_nodejs's `require` (vendored against `internal/jsvm`), unenv, web-streams-polyfill, and Next's own templates and `loadConfig`). Vendor through `scripts/vendor-js.sh`, pinned to an exact version.
 * **Use Next's own code over reimplementations.** Instantiate Next's entry templates and call its config/manifest helpers instead of re-deriving their behavior. When Next's code needs adjusting, patch it at bundle time (`internal/frameworks/next/patches.go`) and say why in a comment.
 * The CLI is a small `flag`-based dispatcher (`cmd/og/main.go`). Keep new commands in that table.
 
@@ -40,7 +40,7 @@
 * When you'd make summary documents for your work, be sure to write them under `./.agents/docs`, not under `/tmp`.
 * Temporary files should be created under `./.agents-workspace/tmp`, not under `/tmp`.
 * ❌ Do not build binaries into the version-controlled tree (e.g. `go build -o og ./cmd/og` at the repo root). Always output to `./.agents-workspace/tmp` (e.g. `go build -o ./.agents-workspace/tmp/og ./cmd/og`). The same applies to packaged app binaries (`og build -o ./.agents-workspace/tmp/app ...`).
-* ❌ Do not create feasibility experiments or spikes inside the version-controlled tree. Write them under `./.agents-workspace/tmp/spikes` instead (gitignored). The two spikes still tracked under `spikes/` are retained only because shipped code references them for provenance and regeneration: `spikes/esbuild-define-race` (`internal/frameworks/vite/esbuild.go`) and `spikes/m0/features` (`internal/gojatarget/gojatarget.go`).
+* ❌ Do not create feasibility experiments or spikes inside the version-controlled tree. Write them under `./.agents-workspace/tmp/spikes` instead (gitignored). The one spike still tracked under `spikes/` is retained only because shipped code references it for provenance and regeneration: `spikes/esbuild-define-race` (`internal/frameworks/vite/esbuild.go`).
 * ❌ Never delete user files without permission. Only safe to delete: files YOU created in THIS session that are in `./.agents-workspace/tmp/`. Always ask first if unsure. Assume all pre-existing files belong to the user.
 * Vendored third-party trees (`third_party/`, `runtime/webapi/js/vendor/`, `runtime/nodeshim/vendor/`) are produced by the scripts under `scripts/`. Do not hand-edit them; change the script or patch at load time instead (see `runtime/nodeshim/nodeshim.go`).
 

@@ -1,8 +1,3 @@
-declare global {
-  // Set by genprelude so esbuild can remove engine-specific fallback code.
-  const __ogNativeBuiltins: boolean;
-}
-
 // The Go host object, injected by webapi.Install. Shapes mirror the Go
 // registrations in runtime/engine and runtime/webapi.
 export interface Host {
@@ -14,7 +9,6 @@ export interface Host {
   };
   AsyncLocalStorage: any;
   write(stream: 1 | 2, s: string): void;
-  stringProperty(name: string): { content: string; strings: string[] } | undefined;
   env: Record<string, string>;
   pid: number;
   ppid: number;
@@ -79,7 +73,6 @@ export interface Host {
   fetchAbort(id: number): void;
   bodyRead(id: number): Promise<ArrayBuffer | null>;
   bodyClose(id: number): void;
-  collator(locales: string[], sensitivity: string, numeric: boolean): { locale: string; compare(a: string, b: string): number };
   // write: compression returns the output; decompression [output, error].
   compressor(format: string, decompress: boolean): { write(b: Uint8Array): ArrayBuffer | [ArrayBuffer, string | null]; finish(): ArrayBuffer };
 }

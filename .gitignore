@@ -13,15 +13,11 @@ node_modules/
 *.db-journal
 *.db-shm
 *.db-wal
-# spikes/ holds throwaway feasibility experiments. Only the two spikes that
-# shipped code references as provenance/regeneration tools are tracked:
-# spikes/esbuild-define-race (internal/frameworks/vite/esbuild.go) and
-# spikes/m0/features (internal/gojatarget/gojatarget.go).
+# spikes/ holds throwaway feasibility experiments. Only the spike that
+# shipped code references as a provenance/regeneration tool is tracked:
+# spikes/esbuild-define-race (internal/frameworks/vite/esbuild.go).
 /spikes/*
 !/spikes/esbuild-define-race/
-!/spikes/m0/
-/spikes/m0/*
-!/spikes/m0/features/
 # Stray generated app types if `og` is run with the repo root as cwd (the
 # root is not an app; fixtures and docs/ legitimately keep their own).
 /og-env.d.ts

@@ -39,7 +39,7 @@ const (
 // only apps built for its own format: an app binary may be packaged with an
 // og runtime for another platform (og build -target), which must come from
 // the same source as the og that built the app.
-const FormatVersion = 6 // 6: meta.trailingSlash (canonical prerender + redirect); 4: Vite apps (framework "vite", client/); 3: meta.json cacheBypass (draft mode); 2: og.cache.staticPaths
+const FormatVersion = 7 // 7: server.js targets Ekuma (native syntax that Sobek runtimes cannot parse); 6: meta.trailingSlash (canonical prerender + redirect); 4: Vite apps (framework "vite", client/); 3: meta.json cacheBypass (draft mode); 2: og.cache.staticPaths
 
 // Meta describes a built application.
 type Meta struct {

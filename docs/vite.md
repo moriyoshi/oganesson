@@ -13,7 +13,7 @@ major version.
 - The build script's `vite build` invocations and CLI flags are honored.
 - Client assets are served with Vite-preview-style fallback and base-path
   behavior.
-- Server environments are rebundled for Sobek with Node built-ins and `og:*`
+- Server environments are rebundled for Ekuma with Node built-ins and `og:*`
   modules available.
 - CSS-only modules, emitted assets, dynamic-import preload lists, manifests,
   source maps, plugin hooks, aliases, `import.meta.glob`, and dynamic-import

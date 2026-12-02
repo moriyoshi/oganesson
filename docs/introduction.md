@@ -53,7 +53,7 @@ Router fixtures also cover React 18) and Vite 5 through 8.
 | Type checking | TypeScript-Go-based `og check`, including generated declarations for built-in and project Go modules |
 | Next.js | App and Pages Routers, SSR/RSC, hydration, navigation, route handlers, API routes, Server Actions, proxy/middleware, static generation, ISR, Cache Components, i18n, `basePath`, `trailingSlash`, CSS, fonts, images, metadata, and build hooks |
 | Vite | Vite 5-8 production builds, common UI plugins, static and SSR applications, server programs, and the validated meta-frameworks listed in the Vite guide |
-| Runtime | fresh Sobek VM per request, Web Platform APIs, broad Node built-in shims, process-wide Go services, outbound TCP/TLS, virtual packaged files, and WebAssembly |
+| Runtime | fresh Ekuma VM per request, Web Platform APIs, broad Node built-in shims, process-wide Go services, outbound TCP/TLS, virtual packaged files, and WebAssembly |
 | Data | in-memory Deno-KV-style store; Go-backed SQLite, PostgreSQL, and MySQL drivers; Drizzle, Kysely, TypeORM, and Prisma 7 |
 | Packaging | `.og/` build output, one-file application binaries, cross-target packaging, standalone ejected Go modules, and embedded license notices |
 | Extensibility | esbuild plugins, webpack-style loaders, selected Next webpack/Turbopack/Babel hooks, and typed user-defined Go modules |

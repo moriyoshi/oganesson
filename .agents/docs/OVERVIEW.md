@@ -6,10 +6,10 @@ Oganesson (`github.com/moriyoshi/oganesson`, Go 1.27) compiles an existing Next.
 
 | Decision | Consequence |
 |----------|-------------|
-| Pure Go, no Node at build time or at runtime | Build-time JavaScript (next.config, esbuild JS plugins, webpack loaders, prerendering) runs in Sobek. Packages are installed by Oganesson's own installer (`og install`). |
+| Pure Go, no Node at build time or at runtime | Build-time JavaScript (next.config, esbuild JS plugins, webpack loaders, prerendering) runs in Ekuma. Packages are installed by Oganesson's own installer (`og install`). |
 | Next.js first, Vite later | Next.js (App and Pages Router) is fully supported; Vite projects (M9) build and serve, from SPAs to TanStack Start, Astro, React Router, SvelteKit, Nuxt, SolidStart and Qwik City (TanStack added 2026-10-07 at the user's request). |
 | Speed is not a criterion | Fidelity to `next start` wins over throughput. |
-| Per-request isolated VMs | Every request runs in a fresh Sobek VM. The bundle is compiled once per process (~670 ms) and each request costs ~14 ms of VM setup. |
+| Per-request isolated VMs | Every request runs in a fresh Ekuma VM. The bundle is parsed once per process (about 90 ms for next-hello), and each request binds it into a new VM (VM and Web API setup about 2 ms; next-hello's dynamic page renders in about 72 ms, most of it binding the bundle). |
 | Built-in KV store following the Deno KV API, memory only for now | `import { openKv } from "og:kv"`. It is shared across request VMs through Go. |
 | No WebSockets for now (user decision 2026-10-08) | `server.on("upgrade")` is not adapted; long-lived connections do not fit per-request VMs. NestJS waits for decorator metadata (M10, with TypeORM). |
 | Serve as the framework's own server does (user decision 2026-10-08) | Where a framework's production server and a static host would differ (TanStack Start's SPA mode), og follows the framework's server: Start renders pages in full and `_shell.html` is a static file. |
@@ -19,7 +19,7 @@ Oganesson (`github.com/moriyoshi/oganesson`, Go 1.27) compiles an existing Next.
 
 - **TypeScript-Go** (`third_party/typescript`, behind the `_tsoverlay/ogapi` facade) provides `og check` and tsconfig resolution.
 - **esbuild** (Go API) does every transform and bundle: the RSC server build, the SSR build, the browser build, CSS, and on-demand CommonJS conversion at build time.
-- **Sobek** (Grafana's fork of Goja, since 2026-10-08; goja_nodejs's `require` vendored for it) runs JavaScript in two places:
+- **Ekuma** (since 2026-12-02; Sobek, Grafana's fork of Goja, before that; goja_nodejs's `require` vendored against `internal/jsvm`) runs JavaScript in two places:
   - in the produced binary (`runtime/`), with a WinterCG Web API surface;
   - at build time (`internal/jshost`), with a Node-like surface.
 

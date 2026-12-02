@@ -7,14 +7,14 @@ Oganesson compiles a Next.js App Router project into one executable that serves 
 | Component | Role |
 |-----------|------|
 | [esbuild](https://github.com/evanw/esbuild) (Go API) | Every transform and bundle: server layers, browser build, CSS, and on-demand CJS conversion at build time. |
-| [Sobek](https://github.com/grafana/sobek) (Grafana's fork of Goja) or [Ekuma](https://github.com/hajimehoshi/ekuma) | The JavaScript engine for the build host and the packaged runtime. The engine boundary and vendored goja_nodejs CommonJS loader support both. |
+| [Ekuma](https://github.com/hajimehoshi/ekuma) | The JavaScript engine for the build host and the packaged runtime, behind the `internal/jsvm` boundary. The vendored goja_nodejs CommonJS loader builds against that boundary. |
 | [TypeScript-Go](https://github.com/microsoft/TypeScript) | `og check` and tsconfig semantics, reached through the `_tsoverlay/ogapi` facade, which is installed inside `third_party/typescript` because TS-Go's packages are `internal/`. |
 | Next.js itself | Its entry templates (`edge-ssr-app`, `app-page`, `edge-app-route`, `app-route`, `middleware`), `loadConfig`, `getDefineEnv`, app-render, and the client router are used as shipped and patched only where necessary (`internal/frameworks/next/patches.go`). |
 | unenv, pathe, web-streams-polyfill, Node's own `lib/` files and bundled minimatch | Vendored JS (`scripts/vendor-js.sh`) for the Node built-in surface and Web Streams; `node:path` (with `matchesGlob` on Node's minimatch) and the web stream adapters (`Readable.toWeb` and friends) are Node's own files, pinned to a Node release. |
 
-`internal/gojatarget` selects the esbuild profile for engine-bound JavaScript. Sobek lowers async generators, logical assignments, RegExp `d` and `v` literals, and `using`. Its post-esbuild rewrites handle keyword-named class fields, defaulted array patterns, nested arrow functions that capture `arguments`, and thenable jobs that drop the async context. Ekuma preserves those language features and skips the Sobek rewrites. Both profiles use UTF-8 and keep the module transforms needed by Oganesson's script loader. Browser bundles use the framework's browser target.
+`internal/gojatarget` holds the esbuild profile for engine-bound JavaScript. Ekuma implements the current language, so the profile lowers only what Oganesson's script loader needs: decorators, dynamic `import()`, `import.meta`, and top-level `await`. Output is UTF-8. One post-esbuild fixup remains, for published packages that ship already-lowered async generators. Browser bundles use the framework's browser target.
 
-Sobek is the default. Build with `OG_ENGINE=ekuma scripts/build-og.sh .agents-workspace/tmp/og-ekuma` to select the experimental Ekuma backend. The build host uses its own profile for tools and configuration. Server bundles use the Sobek profile if the build host or packaged runtime needs it, or if the build also ejects a Go module. Ekuma's scoped continuation data backs `AsyncLocalStorage.run`, `exit`, `bind`, and `snapshot`. The current Ekuma API has no persistent continuation setter, so `enterWith` and `disable` throw on that backend.
+Oganesson used Sobek (Grafana's fork of Goja) until 2026-12-02 and switched to Ekuma for fidelity. Apps built before then (app format 6 and earlier) need a matching og runtime. Ekuma's scoped continuation data backs `AsyncLocalStorage.run`, `exit`, `bind`, and `snapshot`. Ekuma has no persistent continuation setter yet (upstream hajimehoshi/ekuma#13), so `enterWith` and `disable` throw.
 
 ## Repository layout
 
@@ -28,8 +28,8 @@ Sobek is the default. Build with `OG_ENGINE=ekuma scripts/build-og.sh .agents-wo
 | `internal/frameworks/vite` | Vite builds: Vite's own JS (config, builder, plugins) on the build host, with Rolldown replaced by a facade over esbuild (see "Vite builds"). |
 | `internal/wasm` | The build host's WebAssembly JS API, backed by wazero with threads and WASI. WebAssembly builds of addons such as Tailwind's oxide, lightningcss, and Qwik's optimizer run unmodified. Oganesson adds accessor functions to the module for tables and maps externref values to JS values. |
 | `internal/gojatarget`, `internal/bundle` | Shared esbuild settings for engine-bound bundles and RSC helpers. |
-| `runtime/engine` | One JavaScript VM and its event loop. AsyncLocalStorage uses Sobek's `AsyncContextTracker` or Ekuma's continuation data. |
-| `runtime/webapi` | WinterCG Web APIs and their Go hosts (fetch, URL, encoding, crypto, server). The TypeScript prelude in `js/src` generates one bundle per JS engine. Sobek's bundle supplies lazy FormatJS `Intl`, a `RegExp` fallback for the `v` and `d` flags, and a Proxy workaround. The RegExp fallback translates Unicode set notation to `u` patterns and uses the generated Unicode emoji tables for properties of strings. Ekuma uses its native built-ins for these features. |
+| `runtime/engine` | One JavaScript VM and its event loop. AsyncLocalStorage uses Ekuma's continuation data. |
+| `runtime/webapi` | WinterCG Web APIs and their Go hosts (fetch, URL, encoding, crypto, server). The TypeScript prelude in `js/src` generates `prelude.js`. `Intl`, RegExp, and Proxy are Ekuma's native built-ins. |
 | `runtime/nodeshim` | Node built-ins as an unenv preset with Oganesson overrides; `stream` and `string_decoder` are the vendored npm copies of Node's own (unenv's are stubs); `path`, the web stream adapters and `fs.ReadStream` / `WriteStream` are Node's `lib/` files, their internal requires (primordials, validators, errors) shimmed by `js/node_internals.js` and `js/node_stream_internals.js`; `http` runs servers inside a request's VM; `net` / `tls` are client sockets over Go connections (`net.go`; chains verified in Go with OpenSSL's codes, identity by Node's `checkServerIdentity`), through a process-wide pool that keeps PostgreSQL and MySQL sessions across request VMs at the protocol level (`netpool.go`: handshakes recorded and replayed, sessions reset between clients); zlib is Go's compress/* and andybalholm/brotli; `assert` is the callable function. |
 | `runtime/codec` | Streaming compressors / decompressors (Go's compress/*, andybalholm/brotli) for `CompressionStream` and `node:zlib` streams. |
 | `runtime/vfs` | The runtime's `node:fs`: the files packaged with the app (a Next app's traced files, a server program's build outputs) under an in-memory writable layer (`Overlay`), process-wide, mounted at `/` (the runtime's cwd); SQLite database files live in it too. |
@@ -79,7 +79,7 @@ Sobek is the default. Build with `OG_ENGINE=ekuma scripts/build-og.sh .agents-wo
 dependency, or a recognized Vite-based framework dependency and no Next.js.
 
 - **Vite's own code runs the build.** Vite 8 is bundled into the build host (`internal/jshost`) with the project's `vite.config.*`, and `createBuilder().buildApp()` runs as `vite build` would. That covers config resolution, environments, `buildApp` orchestration, and Vite's and the project's plugins.
-- **Rolldown, Vite's Rust bundler, is replaced** (its WASI build needs threads Sobek lacks):
+- **Rolldown, Vite's Rust bundler, is replaced** (its WASI build needs threads the embedded engine lacks):
   - **The binding stub** (`js/binding-stub.js`): Rolldown's native binding module, whose housekeeping calls are no-ops and whose builtin plugins keep their options. `rolldown/utils`' transform and minify (Vite's `transformWithOxc`, used by plugin-vue) run on esbuild.
   - **The `rolldown()` facade** (`js/rolldown.js`, Go side `esbuild.go`):
     - esbuild bundles. Every resolution and load goes through a Rollup-compatible plugin container: hook order, hook filters, plugin contexts, `emitFile`.
@@ -176,7 +176,7 @@ Build tooling expects Node, and jshost provides a Node-like environment on eithe
   - `util.debuglog` honors `NODE_DEBUG` (a load-time rewrite).
 - The Next server build takes `buffer`, `stream` (readable-stream) and `string_decoder` from Next's compiled polyfills, since unenv's `stream` and `StringDecoder` are stubs.
 - `crypto` adds `createCipheriv` / `createDecipheriv` (AES GCM, CBC, CTR over Go) and secret `KeyObject`s (`createSecretKey`).
-- `Error.captureStackTrace` honors `Error.prepareStackTrace` with V8 CallSite objects parsed from Sobek frames (depd, callsites).
+- `Error.captureStackTrace` honors `Error.prepareStackTrace` with V8 CallSite objects parsed from the engine's stack frames (depd, callsites).
 
 ## Extensibility (`og.config.*`)
 

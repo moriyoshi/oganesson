@@ -1,13 +1,13 @@
 # Runtime compatibility
 
 The deployed Oganesson server is a Go `net/http` application containing the
-compiled JavaScript application and a Sobek JavaScript engine. It targets
+compiled JavaScript application and an Ekuma JavaScript engine. It targets
 framework compatibility rather than Node.js throughput.
 
 ## Request isolation
 
 The server bundle is compiled once when the process starts. Every request then
-gets a new Sobek VM and event loop. This has deliberate consequences:
+gets a new Ekuma VM and event loop. This has deliberate consequences:
 
 - global mutations, module-level variables, timers, and unfinished promises do
   not leak into later requests;
@@ -118,38 +118,34 @@ client-component imports remain browser assets.
 
 ## JavaScript language behavior
 
-Oganesson lowers syntax that Sobek cannot parse directly, including ESM and
-async-generator paths used by dependencies. It also applies targeted transforms
-for known engine incompatibilities in destructuring, keyword-named class
-fields, nested-arrow `arguments`, and async-context propagation through
-thenables.
+Ekuma implements current ECMAScript, including async generators, RegExp match
+indices (`d` flag) and Unicode sets (`v` flag), explicit resource management,
+`WeakRef`, `FinalizationRegistry`, and `Temporal`. Oganesson lowers only what
+its script loader needs: ES module syntax, dynamic `import()`, `import.meta`,
+top-level `await`, and decorators.
 
-Implemented compatibility includes RegExp Unicode property escapes, indices
-(`d` flag), and Unicode set notation/properties of strings (`v` flag), including
-emoji sequence tables. `WeakRef` and `FinalizationRegistry` have compatibility
-polyfills rather than native garbage-collector semantics.
+`AsyncLocalStorage.run`, `exit`, `getStore`, `bind`, and `snapshot` follow
+Node, across `await` and thenables. `enterWith` and `disable` throw a
+`TypeError`, because the engine cannot yet replace the async context outside a
+callback.
+
+Recursion through built-in callbacks (`forEach`, `map`, `JSON.parse`
+revivers) stops with a `RangeError` at about 400 nested levels; plain function
+recursion reaches about 10,000, and recursion through getters about 5,000.
 
 Function/class names and stack traces can differ from V8 because esbuild and
-Sobek are not V8. Do not use exact generated function names or V8 stack formatting
-as an application protocol.
+Ekuma are not V8. Do not use exact generated function names or V8 stack
+formatting as an application protocol.
 
 ## Internationalization
 
-The runtime installs these `Intl` APIs lazily:
-
-- `getCanonicalLocales`, `Locale`, and `Segmenter`;
-- `PluralRules`, `NumberFormat`, and `DateTimeFormat`;
-- `ListFormat`, `RelativeTimeFormat`, and `DisplayNames`; and
-- `Collator`.
-
-The FormatJS-backed groups currently ship English locale data (with specific
-`en-GB` data where needed); `DateTimeFormat` includes IANA time-zone data.
-`Collator` uses Go's CLDR collation data and supports locales more broadly.
-Locale-aware methods on `Number`, `BigInt`, and `Date` use the same providers.
-
-Applications requiring non-English formatting should test their exact locale
-and API. Missing locale data can fall back rather than match a full Node ICU
-build.
+`Intl` is Ekuma's native ECMA-402 implementation, with CLDR locale data and
+the IANA time-zone database for every locale it supports: `Collator`,
+`DateTimeFormat`, `DisplayNames`, `ListFormat`, `Locale`, `NumberFormat`,
+`PluralRules`, `RelativeTimeFormat`, `Segmenter`, and `supportedValuesOf`.
+Locale-aware methods on `Number`, `BigInt`, `Date`, and `String` use it too.
+Output follows CLDR and can still differ from a given Node release where
+the two ship different CLDR or ICU versions.
 
 ## Process lifetime and operations
 

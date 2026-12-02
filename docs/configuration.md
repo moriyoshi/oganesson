@@ -6,7 +6,7 @@ generated declaration file, `og-env.d.ts`.
 
 ## Supported config-file formats
 
-The build host evaluates JavaScript and TypeScript configuration inside Sobek.
+The build host evaluates JavaScript and TypeScript configuration inside Ekuma.
 It supports CommonJS and ESM forms used by the frameworks, including top-level
 await where the consuming tool permits it.
 

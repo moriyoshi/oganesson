@@ -7,8 +7,8 @@ import (
 )
 
 // TestHoldArrowArguments runs code whose functions read arguments only
-// through arrow functions, which plain Goja gets wrong (an index out of
-// range panic, or another value), after Finish.
+// through arrow functions, which Goja got wrong (an index out of range
+// panic, or another value), after Finish. Ekuma handles it natively.
 func TestHoldArrowArguments(t *testing.T) {
 	for _, c := range []struct{ name, src, want string }{
 		{"arrow", `function h() { const k = () => arguments[0]; return k(); } h("y")`, "y"},

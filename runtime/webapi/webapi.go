@@ -7,7 +7,6 @@
 // each engine. The Go half registers primitives on the engine's host object.
 package webapi
 
-//go:generate go run ./internal/genemoji
 //go:generate go run ./internal/genprelude
 
 import (
@@ -66,10 +65,6 @@ func Install(e *engine.Engine, opts Options) (*Runtime, error) {
 	h.installCrypto()
 	h.installFetch()
 	h.installEnv()
-	if !jsvm.UsesEkuma {
-		h.installCollator()
-		h.installStringProperties()
-	}
 	h.set("abDetach", func(b jsvm.ArrayBuffer) bool { return b.Detach() })
 	h.set("abDetached", func(b jsvm.ArrayBuffer) bool { return b.Detached() })
 	h.set("baseURL", opts.BaseURL)

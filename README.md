@@ -28,7 +28,7 @@ and Cache Components, common CSS/image/font pipelines, databases and ORMs, and
 project-owned Go functions exposed as typed JavaScript modules.
 
 The project favors fidelity and request isolation over throughput. Every
-request runs in a fresh Sobek VM; state that must cross requests lives in an
+request runs in a fresh Ekuma VM; state that must cross requests lives in an
 explicit Go-backed service or external database.
 
 ## Documentation
@@ -104,7 +104,8 @@ Oganesson stands on the work of many open-source projects. Our deep thanks to th
 
 **The engines that make it possible**
 
-- [Sobek](https://github.com/grafana/sobek) by Grafana Labs, a fork of [Goja](https://github.com/dop251/goja) by Dmitry Panov and contributors: an ECMAScript engine in pure Go. It runs every line of JavaScript in Oganesson, at build time and at run time. Goja's companion [goja_nodejs](https://github.com/dop251/goja_nodejs) provides its CommonJS loader.
+- [Ekuma](https://github.com/hajimehoshi/ekuma) by Hajime Hoshi and contributors: an ECMAScript engine in pure Go. It runs every line of JavaScript in Oganesson, at build time and at run time.
+- [Goja](https://github.com/dop251/goja) by Dmitry Panov and contributors, and Grafana Labs' fork [Sobek](https://github.com/grafana/sobek): Oganesson's engine until 2026-12-02. Goja's companion [goja_nodejs](https://github.com/dop251/goja_nodejs) still provides Oganesson's CommonJS loader.
 - [esbuild](https://github.com/evanw/esbuild) by Evan Wallace: the bundler and transformer behind every build, usable from Go as a library.
 - [TypeScript](https://github.com/microsoft/TypeScript) by Microsoft and the TypeScript team, whose Go-native compiler (`tsc/`) provides `og check`, tsconfig semantics, and the parser behind our ports of Next's SWC transforms.
 - [wazero](https://github.com/tetratelabs/wazero) by Tetrate and contributors: a zero-dependency WebAssembly runtime in Go. It runs the WebAssembly builds of native tools.

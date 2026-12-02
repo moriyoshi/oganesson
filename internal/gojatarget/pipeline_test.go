@@ -9,7 +9,9 @@ import (
 	"github.com/moriyoshi/oganesson/internal/jsvm"
 )
 
-func TestBackendPipeline(t *testing.T) {
+// TestPipeline: bundles and script transforms share one profile, which
+// lowers only the module-loader constraints and keeps newer syntax native.
+func TestPipeline(t *testing.T) {
 	const source = `
 async function* generate() { yield 1; }
 async function assign(x) { x ??= await Promise.resolve(2); return x; }
@@ -34,31 +36,32 @@ globalThis.result = [/a/d, /[\p{ASCII}&&\p{Letter}]/v, generate, assign, dispose
 	}
 	code := string(result.OutputFiles[0].Contents)
 	for _, syntax := range []string{"async function*", "??=", "using resource", "/a/d", `/[\p{ASCII}&&\p{Letter}]/v`} {
-		if got := strings.Contains(code, syntax); got != jsvm.UsesEkuma {
-			t.Errorf("output contains %q = %v, want %v", syntax, got, jsvm.UsesEkuma)
+		if !strings.Contains(code, syntax) {
+			t.Errorf("output lowered %q", syntax)
 		}
 	}
 	transformed := api.Transform(source, transform)
 	if len(transformed.Errors) != 0 {
 		t.Fatal(transformed.Errors)
 	}
-	if got := strings.Contains(string(transformed.Code), "??="); got != jsvm.UsesEkuma {
-		t.Errorf("script output contains native logical assignment = %v, want %v", got, jsvm.UsesEkuma)
+	if !strings.Contains(string(transformed.Code), "??=") {
+		t.Error("script output lowered logical assignment")
 	}
 }
 
-func TestBackendThenableDescriptor(t *testing.T) {
+// TestThenableDescriptor: Finish leaves then methods as data properties.
+func TestThenableDescriptor(t *testing.T) {
 	const source = `Object.prototype.hasOwnProperty.call(Object.getOwnPropertyDescriptor({ then(resolve) { resolve(1); } }, "then"), "value");`
 	code := Finish(source)
-	if jsvm.UsesEkuma && code != source {
-		t.Fatal("rewrote the then method on Ekuma")
+	if code != source {
+		t.Fatal("rewrote the then method")
 	}
 	vm := jsvm.New()
 	value, err := vm.RunString(code)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := value.ToBoolean(); got != jsvm.UsesEkuma {
-		t.Errorf("has data descriptor = %v, want %v", got, jsvm.UsesEkuma)
+	if !value.ToBoolean() {
+		t.Error("then is not a data property")
 	}
 }

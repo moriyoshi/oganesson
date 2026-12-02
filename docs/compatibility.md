@@ -84,11 +84,8 @@ error. Prefer a pure-JavaScript or WebAssembly package when one exists.
 ## Runtime differences from Node.js
 
 - Every request gets a new JavaScript VM; module globals do not persist.
-- Sobek is not V8. Exact stack formatting, error locations, function/class
+- Ekuma is not V8. Exact stack formatting, error locations, function/class
   names, and edge-case reflection can differ.
-- `WeakRef` and `FinalizationRegistry` are compatibility polyfills.
-- FormatJS-backed `Intl` services ship English locale data; test non-English
-  formatting explicitly. `Intl.Collator` has broader CLDR-backed coverage.
 - TLS uses the operating system trust store. Minimal images need CA files.
 - The packaged filesystem is a read-only payload plus an in-memory writable
   overlay.

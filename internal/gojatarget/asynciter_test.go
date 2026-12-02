@@ -9,8 +9,8 @@ import (
 
 // TestLoweredAsyncIteratorPrototype: the idiom reaching
 // %AsyncIteratorPrototype% through an async generator function (whatwg-url,
-// loaded by MongoDB's driver) works once esbuild lowers the function for
-// Sobek, also with a comment inside the call. Node 24 gives
+// loaded by MongoDB's driver) works when a published package ships the
+// function already lowered, also with a comment inside the call. Node 24 gives
 // "function,true,true,function".
 func TestLoweredAsyncIteratorPrototype(t *testing.T) {
 	src := `
@@ -28,6 +28,8 @@ globalThis.result = [typeof AIP[Symbol.asyncIterator], it[Symbol.asyncIterator](
 `
 	bo := api.BuildOptions{Stdin: &api.StdinOptions{Contents: src, Loader: api.LoaderJS}, Bundle: true, Write: false}
 	Apply(&bo)
+	// The earlier build that shipped the package lowered the generators.
+	bo.Supported["async-generator"] = false
 	res := api.Build(bo)
 	if len(res.Errors) > 0 {
 		t.Fatal(res.Errors[0].Text)

@@ -71,17 +71,18 @@ section "Go (the Go standard library and runtime)" "$golicense"
 
 # -e: runtime/notices embeds this file, which may not exist yet.
 for target in $targets; do
-  for tags in nodynamic nodynamic,ekuma; do
-    GOOS=${target%/*} GOARCH=${target#*/} go list -e -deps -tags "$tags" \
+  GOOS=${target%/*} GOARCH=${target#*/} go list -e -deps -tags nodynamic \
     -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}' ./cmd/og
-  done
 done | sort -u >"$tmp.mods"
 
 while read -r path version dir; do
   files=$(license_files "$dir")
   case $path in
   github.com/hajimehoshi/ekuma)
-    files="$files $dir/internal/unicode/cldr/LICENSE $dir/internal/unicode/collation/LICENSE"
+    # Ekuma keeps the notices of its embedded data (CLDR, ICU dictionaries,
+    # calendar tables) beside the internal packages that carry it, and
+    # their layout changes between releases: take every one of them.
+    files="$files $(find "$dir/internal" \( -name 'LICENSE*' -o -name 'NOTICE*' \) -type f | LC_ALL=C sort | tr '\n' ' ')"
     ;;
   github.com/microsoft/TypeScript/tsc)
     version=$(git -C "$dir/.." rev-parse HEAD)
@@ -101,9 +102,6 @@ done <"$tmp.mods"
 # for og's JS host by scripts/vendor-goja-nodejs.sh.
 section "github.com/dop251/goja_nodejs $(cat third_party/goja_nodejs/VERSION) (vendored Go: require/)" third_party/goja_nodejs/LICENSE
 
-# Generated data: the RegExp v flag's emoji tables derive from Unicode's
-# emoji data files (runtime/webapi/internal/genemoji).
-section "Unicode emoji data (runtime/webapi/emoji_tables.go)" runtime/webapi/emoji_tables.LICENSE
 
 # Vendored JS: one entry per package directory holding a package.json or a
 # VERSION file (written by scripts/vendor-js.sh).

@@ -1,14 +1,13 @@
 package gojatarget
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/moriyoshi/oganesson/internal/jsvm"
 )
 
-// TestHoistDefaultedArrayPatterns runs, after Finish, patterns the engine's
-// parser rejects ("Invalid destructuring binding target"): an array pattern
+// TestHoistDefaultedArrayPatterns runs, after Finish, patterns Goja's
+// parser rejected ("Invalid destructuring binding target"): an array pattern
 // with element defaults as a defaulted object pattern property, in
 // parameters (@react-three/drei's RoundedBox), declarations and for heads.
 // The wanted values are Node 24's.
@@ -45,8 +44,5 @@ func TestHoistDefaultedArrayPatterns(t *testing.T) {
 		if got := Finish(src); got != src {
 			t.Errorf("rewrote %s\nto %s", src, got)
 		}
-	}
-	if got := HoistDefaultedArrayPatterns(`var { p: [a = 1] = [] } = {};`); !strings.Contains(got, "__og_dp0") {
-		t.Errorf("not rewritten: %s", got)
 	}
 }

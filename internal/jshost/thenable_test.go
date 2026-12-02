@@ -2,18 +2,14 @@ package jshost
 
 import (
 	"context"
-	"strings"
 	"testing"
-
-	"github.com/moriyoshi/oganesson/internal/jsvm"
 )
 
 // TestThenableAsyncContext: a thenable's then runs in the async context it
 // was resolved in, as in Node (Drizzle's query builders, Astro's render
-// scope). The engine's thenable job drops it; gojatarget.ContextualThenables
-// restores it for then methods (class, static, async, object literal,
-// then: function). Node 24 gives "S" everywhere; then methods using super
-// and arrow-valued then properties are the workaround's known gaps.
+// scope). Ekuma's thenable job keeps the continuation data of the resolve,
+// for every kind of then (class, static, async, object literal, then:
+// function, super-using and arrow-valued). Node 24 gives "S" everywhere.
 func TestThenableAsyncContext(t *testing.T) {
 	h := &Host{Dir: t.TempDir()}
 	code, err := h.Bundle("", `import { AsyncLocalStorage } from "node:async_hooks";
@@ -48,10 +44,7 @@ globalThis.result = als.run("S", async () => {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "1,s,a,l,p,base,arr,own,function,then,2,object,then | class:S static:S async:S literal:S prop:S super:undefined arrow:undefined class:S literal:S"
-	if jsvm.UsesEkuma {
-		want = strings.ReplaceAll(want, ":undefined", ":S")
-	}
+	want := "1,s,a,l,p,base,arr,own,function,then,2,object,then | class:S static:S async:S literal:S prop:S super:S arrow:S class:S literal:S"
 	if v != want {
 		t.Fatalf("got\n%v\nwant\n%s", v, want)
 	}

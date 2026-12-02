@@ -2,6 +2,7 @@ package vite
 
 import (
 	"fmt"
+	"github.com/moriyoshi/oganesson/internal/gojatarget"
 	"github.com/moriyoshi/oganesson/internal/nativegen"
 	"os"
 	"path/filepath"
@@ -37,7 +38,7 @@ globalThis.__ogHandler = (request) => handler.fetch(request);
 		Define:        map[string]string{"process.env.NODE_ENV": `"production"`},
 		Metafile:      true,
 	}
-	config.ServerBackend.Apply(&opts)
+	gojatarget.Apply(&opts)
 	opts.Platform = api.PlatformNeutral
 	opts.MainFields = []string{"module", "main"}
 	// esbuild adds "import" or "require" per import kind; naming "import"
@@ -50,7 +51,7 @@ globalThis.__ogHandler = (request) => handler.fetch(request);
 	if err := config.licenses.AddMetafile(res.Metafile, dir); err != nil {
 		return "", err
 	}
-	return config.ServerBackend.Finish(string(res.OutputFiles[0].Contents)), nil
+	return gojatarget.Finish(string(res.OutputFiles[0].Contents)), nil
 }
 
 // requireShimCall matches calls of esbuild's ESM require shim (__require,
